@@ -139,7 +139,7 @@ if(e.note===models[2][5])e.note=hpaNote
 }
 d.hpa06=true
 return d}
-function hpaDrawing(){
+function hpaDrawing(hp=false){
 let block=(x,y,names,w,top)=>'<g transform="translate('+x+' '+y+')"><rect x="'+(-w/2-9)+'" y="'+(top?-67:-39)+'" width="'+(names.length*w+18)+'" height="106" fill="#edf2f5" stroke="#879aaa" rx="9"/>'+names.map((v,i)=>'<g transform="translate('+i*w+' 0)"><rect x="'+(1-w/2)+'" y="-25" width="'+(w-2)+'" height="52" fill="#cde7da" stroke="#599582"/><circle r="16" fill="white" stroke="#3f5a5c" stroke-width="2"/><path d="M-10 10L10 -10" stroke="#3f5a5c" stroke-width="4"/><text y="'+(top?-37:55)+'">'+v+'</text></g>').join('')+'</g>'
 return `<svg width="${zoom}%" viewBox="0 0 960 510" font-family="system-ui" font-weight="600" font-size="17" fill="#17334e" text-anchor="middle" stroke-linejoin="round" stroke-linecap="round">
 <text x="480" y="29" font-size="20">Galaxy GD-48 · RIO 0 · Sortie relais 2</text>
@@ -153,10 +153,20 @@ ${cable('M865 142V306H380V372','orange-blanc')}
 ${cable('M415 142V278H580V372','bleu')}
 ${cable('M415 222H780V372','bleu-blanc')}
 <circle cx="415" cy="222" r="6" fill="#2575dc"/>
-${block(180,393,['+','−','AL','S'],200,false)}
-<text x="480" y="494" font-size="20">HPA700P · Bornes utilisées</text></svg>`}
+${block(180,393,['+','−',hp?'AL1':'AL','S'],200,false)}
+<text x="480" y="494" font-size="20">${hp?'HP375M':'HPA700P'} · Bornes utilisées</text></svg>`}
 
-function enrich(d){return migrateHpa(seed(d))}
+const hpLines=hpaLines.replace('|AL|','|AL1|')
+const hpNote='Montage sans boucle TA. La centrale ne surveille pas l’ouverture ni l’arrachement de cette sirène. La zone 5 n’est pas utilisée ici.\n\nCommande positive. Ponter +12 V sur F (commun du relais 2). Vérifier que F–NC est fermé au repos et ouvert en alarme. AL1 et S suivent ensemble le contact NC. AL2 reste libre en configuration inutilisée. Si les deux sirènes partagent ce relais, elles sont commandées simultanément.\n\nAttention : +12 V désigne la borne Galaxy. La notice HP375M indique +14 V CC et impose une batterie interne. Vérifier la compatibilité de la tension sous charge aux bornes de la sirène, la section du câble et le courant disponible avant raccordement. Câbler hors tension puis tester.'
+function enrich(d){
+d=migrateHpa(seed(d))
+let c=d.c.find(x=>x.id===4103&&x.a===0&&x.b===4103),e=d.e.find(x=>x.id===4103&&x.name==='HP375M')
+if(c&&e&&!d.hp07&&c.lines===links(3)){
+c.lines=hpLines
+c.note=hpNote+(c.note&&!c.note.startsWith(models[3][5])?'\n\nNote précédente à vérifier\n'+c.note:'')
+if(e.note===models[3][5])e.note=hpNote
+}
+d.hp07=true;return d}
 function seed(d){addSX(d);
 if(d.pack04)return d
 let a=d.e.find(x=>x.id===0&&x.name==='Galaxy Dimension GD-48')
@@ -195,7 +205,7 @@ out+=strip(sir?['+','−',h?'AL':'AL1','S','TA 1','TA 2']:['COM',i?'Fermé porte
 return out+label(480,490,models[i][2]+' · '+models[i][1],19)+'</svg>'
 }
 
-function graph(c){if(c.a===0&&c.b===4102&&c.lines===hpaLines&&get(0).name==='Galaxy Dimension GD-48'&&get(4102).name==='HPA700P')return hpaDrawing();if(c.a===0&&c.b===4104&&get(0).name==='Galaxy Dimension GD-48'&&get(c.b).name==='SX-360Z'&&c.lines===sxLines)return drawing(true);let extra=layout04(c);if(extra)return extra;if(physical(c))return drawing();
+function graph(c){if(c.a===0&&c.b===4103&&c.lines===hpLines&&get(0).name==='Galaxy Dimension GD-48'&&get(4103).name==='HP375M')return hpaDrawing(true);if(c.a===0&&c.b===4102&&c.lines===hpaLines&&get(0).name==='Galaxy Dimension GD-48'&&get(4102).name==='HPA700P')return hpaDrawing();if(c.a===0&&c.b===4104&&get(0).name==='Galaxy Dimension GD-48'&&get(c.b).name==='SX-360Z'&&c.lines===sxLines)return drawing(true);let extra=layout04(c);if(extra)return extra;if(physical(c))return drawing();
 let lines=rows(c),h=110+lines.length*44,H=h+(c.r?137:38)
 let rect=(x,y,w,h,f='#fff',s='#b8c9d9',r=8)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+f+'" stroke="'+s+'" rx="'+r+'"/>',t=(x,y,v,n=14,f='#203753',a='middle')=>'<text x="'+x+'" y="'+y+'" fill="'+f+'" text-anchor="'+a+'" font-weight="600" font-size="'+Math.min(n,295/(v.length||1))+'">'+esc(v)+'</text>',path=(d,f='#405875')=>'<path d="'+d+'" stroke="'+f+'" stroke-width="2.6" fill="none"/>'
 let out='<svg width="'+zoom+'%" viewBox="0 0 960 '+H+'">'
@@ -220,7 +230,7 @@ let cards=(items,d=false)=>'<div class=cards>'+(items.map(o=>'<button class="box
 let acts=d=>'<div class="row push"><button onclick="print()">'+icon(10)+'</button><button onclick="edit(\''+d+'\','+cur+')">Modifier</button><button onclick="removeItem(\''+d+'\')" title="Supprimer">×</button></div>'
 if(m=='one'){
 p+='<div class=row><button class=mini onclick="go(\'list\',sid)">‹ '+esc(db.s[sid])+'</button><small> / &nbsp; SCH-'+String(db.c.indexOf(c)+1).padStart(3,'0')+'</small>'+'<button class="green mini" onclick="downloadPDF(this)">↓ Télécharger le PDF</button>'+acts('c')+'</div><h1>'+esc(c.name)+'</h1><div class=row>'+[c.a,c.b].map(id=>'<button class=mini onclick="go(\'device\',sid,'+id+')">'+icon(7)+esc(get(id).brand+' '+get(id).name)+'</button>').join(' → ')+'</div><div class=box><div class="pad row">'+icon(6)+'<h2>Schéma de raccordement</h2><span class=tag>Principe</span><div class="row push"><button class=mini onclick="scaleBy(-25)">−</button><small id=pct>'+zoom+' %</small><button class=mini onclick="scaleBy(25)">＋</button></div></div><div class=grid>'+graph(c)+'</div><div class="pad row"><small>'+(physical(c)?'Borniers redessinés · RIO 0 et TITAN DL · Vérifier la révision sur site.':'Bornes regroupées par fonction · Vérifier leur ordre sur le matériel.')+'</small></div></div><div class=box style="overflow:auto"><h2 class=pad>Tableau des liaisons</h2><table><tr><th>Repère</th><th>'+esc(get(c.a).name)+'</th><th>'+esc(get(c.b).name)+'</th><th>Fonction</th></tr>'+rows(c).map(([a,b,l,k],i)=>'<tr><td style="color:'+color(k)+'">'+swatch(k)+'</td><td>'+esc(a)+'</td><td>'+esc(b)+'</td><td>'+esc(l)+'</td></tr>').join('')+'</table></div><div class="box pad note"><h2>Notes techniques</h2>'+esc(c.note)+'</div>'
-if(c.s===0)p+='<div class="box pad"><h2>Repérage FTP proposé</h2><div class=row style="margin-top:12px">'+['orange','orange-blanc','vert','vert-blanc','bleu','bleu-blanc'].map((k,j)=>'<span>'+swatch(k)+' · '+['+ alimentation','0 V alimentation','Zone','0 V zone','Commande sirène',c.lines===hpaLines?'S · relais 2 NC':'État si utilisé'][j]+'</span>').join('')+'</div></div>'
+if(c.s===0)p+='<div class="box pad"><h2>Repérage FTP proposé</h2><div class=row style="margin-top:12px">'+['orange','orange-blanc','vert','vert-blanc','bleu','bleu-blanc'].map((k,j)=>'<span>'+swatch(k)+' · '+['+ alimentation','0 V alimentation','Zone','0 V zone','Commande sirène',[hpLines,hpaLines].includes(c.lines)?'S · relais 2 NC':'État si utilisé'][j]+'</span>').join('')+'</div></div>'
 p+=refs(c)
 if(c.s===0)p+='<h2>Autres raccordements intrusion</h2><br>'+cards(db.c.filter(x=>x.s===0&&x.id!==cur))
 }else if(m=='device'){
@@ -251,5 +261,5 @@ save({...db,[d]:id===undefined?[...db[d],v]:db[d].map(x=>x.id===id?v:x)});$('mod
 function validLines(x){return rows(x).length&&rows(x).every(a=>a.length===4&&a.every(Boolean)&&Object.hasOwn(colors,a[3]))}
 function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='DashTechBook-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 $('restore').onchange=async function(){try{let v=JSON.parse(await this.files[0].text()),str=x=>typeof x=='string';if(!v.s.length||!v.s.every(str)||![v.e,v.c].every(a=>new Set(a.map(x=>x.id)).size===a.length&&a.every(x=>Number.isSafeInteger(x.id)&&Number.isInteger(x.s)&&v.s[x.s]&&str(x.name)))||!v.e.every(x=>[x.pins,x.brand,x.type,x.pic,x.url].every(str)&&(!x.pic||/^data:image\/(png|jpeg|webp);base64,/.test(x.pic)))||!v.c.every(x=>validLines(x)&&[x.a,x.b].every(id=>v.e.some(e=>e.id===id&&e.s===x.s))))throw Error();if(confirm('Remplacer le cahier actuel par cette sauvegarde ?')){save(enrich(upgrade(v)));go('list')}}catch{alert('Sauvegarde invalide')}this.value=''}
-enrich(upgrade(db));db.c.some(c=>c.id===4102)?go('one',get(4102)?.s??0,4102):db.c.length?go('one',db.c[0].s,db.c[0].id):go('list')
+enrich(upgrade(db));db.c.some(c=>c.id===4103)?go('one',get(4103)?.s??0,4103):db.c.length?go('one',db.c[0].s,db.c[0].id):go('list')
 </script></html>
