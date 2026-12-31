@@ -24,11 +24,14 @@ const photos=["data:image/webp;base64,UklGRnicAQBXRUJQVlA4IGycAQCwugWdASrABzADPm
 function upgrade(data){
 let a=data.e.find(x=>x.id===0&&x.name==='Galaxy Dimension GD-48'),b=data.e.find(x=>x.id===1&&x.name==='TITAN DL')
 if(a&&b){
+for(const c of data.c)if(c.a===0&&c.b===1&&c.r&&c.lines===c.physical)
+ c.lines=c.physical=c.lines.replace('0 V (3–4)|GND|','0 V (1–2)|GND|')
 for(let x of data.c)if(x.a===0&&x.b===1&&x.r&&x.lines===original){
-x.lines='RIO 0 · +12 V|+12 V|Alimentation|rouge\nRIO 0 · 0 V (3–4)|GND|Commun alimentation|noir\nRIO 0 · 1|TAMP gauche|Zone 1|bleu\nRIO 0 · 0 V (1–2)|REL droite|Retour de boucle|vert'
+x.lines='RIO 0 · +12 V|+12 V|Alimentation|rouge\nRIO 0 · 0 V (1–2)|GND|Commun alimentation|noir\nRIO 0 · 1|TAMP gauche|Zone 1|bleu\nRIO 0 · 0 V (1–2)|REL droite|Retour de boucle|vert'
 x.note='Vue de face, de gauche à droite. R1 de 1 kΩ entre TAMP droite et REL gauche. R2 de 1 kΩ entre les deux bornes REL. Vérifier le double équilibrage 1 kΩ sur la centrale (51.46, option 01), les repères et la révision de la carte avant intervention. Câbler hors tension. Tester le repos (≈ 1 kΩ), l’alarme (≈ 2 kΩ) et l’ouverture du capot (boucle ouverte).'
 x.physical=x.lines
 }
+for(const c of data.c)if(c.a===0&&c.b===1&&c.r&&c.lines===c.physical&&c.lines.includes('0 V (1–2)|GND|')&&!c.note?.includes('GND et REL droite'))c.note='GND et REL droite rejoignent la même borne 0 V entre les zones 1 et 2, par deux fils distincts. '+(c.note||'')
 if(a.pins==='AUX +12 V,0 V,Z1,Retour zone')a.pins='RIO 0 · 1,0 V,2,3,0 V,4,+12 V'
 if(b.pins.includes('ALARM A'))b.pins='+12 V,GND,TAMP gauche,TAMP droite,REL gauche,REL droite'
 }
@@ -110,11 +113,12 @@ function drawing(sx=false){
 let wire=cable
 return `<svg width="${zoom}%" viewBox="0 0 960 660" style="max-height:none" font-family="system-ui" font-weight="600" fill="#17334e" text-anchor="middle" stroke-linejoin="round" stroke-linecap="round">
 <text x="480" y="29" font-size="19">Honeywell Galaxy Dimension GD-48 · RIO 0</text>
- ${rioTop([[sx?13:6,'orange'],[sx?11:4,'orange-blanc'],[sx?9:0,'vert'],[sx?8:1,'vert-blanc']])}
+ ${rioTop([[sx?13:6,'orange'],...(sx?[[11,'orange-blanc']]:[]),[sx?9:0,'vert'],[sx?8:1,'vert-blanc']])}
 ${rioLead(sx?13:6,'V340H180V540','orange')}
-${rioLead(sx?11:4,'V376H300V540','orange-blanc')}
+${sx?rioLead(11,'V376H300V540','orange-blanc'):rioLead(1,'H215V376H300V540','orange-blanc')}
 ${rioLead(sx?9:0,sx?'V420H420V540':'V293H74V420H420V540','vert')}
 ${rioLead(sx?8:1,'V314H887V405H780V540','vert-blanc')}
+${sx?'':'<circle cx="187.2" cy="233" r="6" fill="#17334e"/><text x="302" y="259" font-size="14">0 V · GND + REL</text>'}
 <g transform="translate(0 100)">
 <rect x="105" y="404" width="750" height="115" fill="none" stroke="#879aaa" rx="9"/>
 <path d="M540 440V367H780M660 367V440" stroke="#94611d" stroke-width="4" fill="none"/><circle cx="660" cy="367" r="5" fill="#94611d"/><circle cx="780" cy="367" r="5" fill="#009674"/>
@@ -165,20 +169,25 @@ if(e.note===oldHpaNote)e.note=hpaNote
 }
 d.hpa06=true
 return d}
+function gdStrip(x,names){
+ return `<g transform="translate(${x} 103)" font-family="Arial,sans-serif" font-size="17" font-weight="400" fill="#231f20" text-anchor="middle"><rect x="-30" y="-46" width="${60*names.length}" height="92" fill="white" stroke="#231f20" stroke-width="4"/>
+ ${names.map((name,i)=>`<g transform="translate(${60*i} 0)">${i?'<path d="M-30 -46V46" stroke="#231f20" stroke-width="4"/>':''}<g transform="rotate(${i%2?90:0})" fill="none" stroke="#231f20" stroke-width="4"><circle r="22"/><path d="M-21 -4H21M-21 4H21"/></g><text y="-55">${name}</text></g>`).join('')}</g>`
+}
 function hpaDrawing(hp=false){
 let block=(x,y,names,w,top)=>'<g transform="translate('+x+' '+y+')"><rect x="'+(-w/2-9)+'" y="'+(top?-67:-39)+'" width="'+(names.length*w+18)+'" height="106" fill="#edf2f5" stroke="#879aaa" rx="9"/>'+names.map((v,i)=>'<g transform="translate('+i*w+' 0)"><rect x="'+(1-w/2)+'" y="-25" width="'+(w-2)+'" height="52" fill="#cde7da" stroke="#599582"/><circle r="16" fill="white" stroke="#3f5a5c" stroke-width="2"/><path d="M-10 10L10 -10" stroke="#3f5a5c" stroke-width="4"/><text y="'+(top?-37:55)+'">'+v+'</text></g>').join('')+'</g>'
 return `<svg width="${zoom}%" viewBox="0 0 960 510" font-family="system-ui" font-weight="600" font-size="17" fill="#17334e" text-anchor="middle" stroke-linejoin="round" stroke-linecap="round">
 <text x="480" y="29" font-size="20">Galaxy GD-48 · RIO 0 · Sortie relais 2</text>
-${block(100,121,['1','NO','F','NC','3','4','+12 V'],105,true)}
-${block(865,121,['GND'],98,true)}
-${cable('M310 142V194H730','orange')}
-<text x="520" y="184" font-size="15">Pont local +12 V → F</text>
-${cable('M730 142V250H180V372','orange')}
-<circle cx="730" cy="194" r="6" fill="#ef7300"/>
+${gdStrip(190,['1','N/O','F','N/F','3','4','+12V'])}
+${gdStrip(790,['GND'])}
+${cable('M310 151V194H550','orange')}
+<text x="468" y="183" font-size="14">Pont +12 V → F</text>
+${cable('M550 151V250H180V372','orange')}
+<circle cx="550" cy="194" r="6" fill="#ef7300"/>
 ${hp?'':cable('M180 341H780V372','orange')+'<circle cx="180" cy="341" r="6" fill="#ef7300"/><text x="480" y="333" font-size="15">Pont local + vers S</text>'}
-${cable('M865 142V306H380V372','orange-blanc')}
-${cable('M415 142V278H580V372','bleu')}
-${hp?cable('M415 222H780V372','bleu-blanc')+'<circle cx="415" cy="222" r="6" fill="#2575dc"/>':''}
+${cable('M790 151V306H380V372','orange-blanc')}
+${cable('M370 151V278H580V372','bleu')}
+${hp?cable('M370 222H820V320H780V372','bleu-blanc')+'<circle cx="370" cy="222" r="6" fill="#2575dc"/>':''}
+<text x="677" y="109" font-size="22">···</text>
 ${block(180,393,['+','−',hp?'AL1':'AL','S'],200,false)}
 <text x="480" y="494" font-size="20">${hp?'HP375M':'HPA700P'} · Bornes utilisées</text></svg>`}
 
@@ -200,9 +209,12 @@ let block=(x,y,names,w,top)=>'<g transform="translate('+x+' '+y+')"><rect x="'+(
 
 return `<svg width="${zoom}%" viewBox="0 0 960 510" font-family="system-ui" font-weight="600" font-size="17" fill="#17334e" text-anchor="middle" stroke-linejoin="round">
 <text x="480" y="29" font-size="20">Galaxy GD-48 · Ligne 1 · Repères fonctionnels</text>
-${block(180,115,['GND','+12 V','A1','B1'],200,true)}
-${['orange-blanc','orange','vert','vert-blanc'].map((k,i)=>cable('M'+(180+i*200)+' 142V367',k)).join('')}
-<text x="280" y="245">Alimentation</text><text x="680" y="210">RS485</text>
+${gdStrip(390,['+12V','GND','A1','B1'])}
+${cable('M390 151V205H380V367','orange')}
+${cable('M450 151V175H180V367','orange-blanc')}
+${cable('M510 151V205H580V367','vert')}
+${cable('M570 151V175H780V367','vert-blanc')}
+<text x="280" y="245">Alimentation</text><text x="680" y="224">RS485</text>
 <path d="M580 264H780" stroke="#94611d" stroke-width="4"/><circle cx="580" cy="264" r="6" fill="#009674"/><circle cx="780" cy="264" r="6" fill="#009674"/>
 <rect x="626" y="245" width="108" height="38" fill="#fff3ce" stroke="#a57829" rx="5"/><text x="680" y="270">680 Ω</text>
 <text x="680" y="310" font-size="14">En fin de ligne</text><text x="680" y="329" font-size="14">uniquement</text>
