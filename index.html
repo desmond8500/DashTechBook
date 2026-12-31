@@ -87,21 +87,40 @@ for(let word of p.split(' ')){if(g.measureText(line+word).width>1060&&line)emit(
 finish();let link=document.createElement('a');link.href=URL.createObjectURL(pdfBytes(images));link.download='DashTechBook-'+b.name.replace(/[^a-z0-9-]/gi,'_')+'.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
 }catch(e){console.error(e);alert('Export PDF impossible. Utilisez le bouton Imprimer et choisissez Enregistrer en PDF.')}finally{btn.disabled=false}}
 
+const rioX=[35,67,101,135,169,201,234,272,304,338,372,405,438,471]
+function rioFace(){
+ let body=''
+ for(const start of [19.5,256.5]){
+ body+='<rect x="'+start+'" y="24.5" width="231.5" height="51.5" stroke-width="2.8"/>'
+ for(let i=1;i<7;i++)body+='<path d="M'+(start-2+i*33.4)+' 25V76" stroke-width="2.3"/>'
+ }
+ rioX.forEach((x,i)=>body+='<g transform="translate('+x+' 51) rotate('+(i%7%2?90:0)+')"><circle r="12.2" stroke-width="2.6"/><path d="M-12 -2H12M-12 2H12" stroke-width="2.2"/></g>')
+ for(const [i,x] of [67,169,304,405].entries()){
+ body+=`<g transform="translate(${x} 0)"><path d="M-30 76V110H-23 M34 76V110H26 M0 76V111 M-11 110H-6V96L0 89L7 96V110H13"/><g stroke="none" fill="#231f20"><text x="-17" y="114">${2*i+1}</text><text x="21" y="114">${2*i+2}</text><text x="3" y="126">0 V</text></g></g>`
+ }
+ return `<g font-family="Arial, sans-serif" font-weight="400" font-size="16" text-anchor="middle" stroke="#231f20" stroke-width="2" stroke-linejoin="miter" stroke-linecap="butt" fill="none">${body}<path d="M0 132.5H500M488 76V132.5" stroke-width="2.5"/><g fill="#231f20" stroke="none"><text x="232" y="101">+12V</text><text x="468" y="101">+12V</text><text x="246" y="126">RIO 0</text></g></g>`
+}
+function rioSheet(){return '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="135" viewBox="0 0 500 135" style="max-width:100%;height:auto;background:white"><title>Galaxy GD-48 · RIO 0</title><rect width="500" height="135" fill="white"/>'+rioFace()+'</svg>'}
+function rioTop(ports){
+ return '<g transform="translate(80 20) scale(1.6)"><rect y="17" width="500" height="118" fill="white"/>'+ports.map(([i,k])=>'<path d="M'+rioX[i]+' 76V133" stroke="'+color(k)+'" opacity=".17" stroke-width="6"/>').join('')+rioFace()+ports.map(([i,k])=>[76,133].map(y=>'<circle cx="'+rioX[i]+'" cy="'+y+'" r="3.7" fill="'+color(k)+'" stroke="white" stroke-width="1.1"/>').join('')).join('')+'</g>'
+}
+const rioLead=(i,path,k)=>cable('M'+(80+1.6*rioX[i])+' 233'+path,k)
+
 function drawing(sx=false){
 let wire=cable
-return `<svg width="${zoom}%" viewBox="0 0 960 560" style="max-height:none" font-family="system-ui" font-weight="600" fill="#17334e" text-anchor="middle" stroke-linejoin="round" stroke-linecap="round">
+return `<svg width="${zoom}%" viewBox="0 0 960 660" style="max-height:none" font-family="system-ui" font-weight="600" fill="#17334e" text-anchor="middle" stroke-linejoin="round" stroke-linecap="round">
 <text x="480" y="29" font-size="19">Honeywell Galaxy Dimension GD-48 · RIO 0</text>
-<rect x="45" y="45" width="870" height="115" fill="#edf2f5" stroke="#879aaa" rx="9"/>
-<rect x="105" y="404" width="750" height="115" fill="#edf2f5" stroke="#879aaa" rx="9"/>
-${wire('M840 125V240H180V440','orange')}
-${wire('M600 125V276H300V440','orange-blanc')}
-${wire(sx?'M360 125V320H420V440':'M120 125V193H74V320H420V440','vert')}
-${wire('M240 125V214H887V305H780V440','vert-blanc')}
-${(sx?['5','0 V','6','7','0 V','8','+12 V']:['1','0 V','2','3','0 V','4','+12 V']).map((v,i)=>`<g transform="translate(${120+i*120} 113)"><rect x="-59" y="-22" width="118" height="53" fill="#cde7da" stroke="#599582"/><circle r="16" fill="white" stroke="#3f5a5c" stroke-width="2"/><path d="M-10 10L10 -10" stroke="#3f5a5c" stroke-width="4"/><text y="-35">${v}</text></g>`).join('')}
+ ${rioTop([[sx?13:6,'orange'],[sx?11:4,'orange-blanc'],[sx?9:0,'vert'],[sx?8:1,'vert-blanc']])}
+${rioLead(sx?13:6,'V340H180V540','orange')}
+${rioLead(sx?11:4,'V376H300V540','orange-blanc')}
+${rioLead(sx?9:0,sx?'V420H420V540':'V293H74V420H420V540','vert')}
+${rioLead(sx?8:1,'V314H887V405H780V540','vert-blanc')}
+<g transform="translate(0 100)">
+<rect x="105" y="404" width="750" height="115" fill="none" stroke="#879aaa" rx="9"/>
 <path d="M540 440V367H780M660 367V440" stroke="#94611d" stroke-width="4" fill="none"/><circle cx="660" cy="367" r="5" fill="#94611d"/><circle cx="780" cy="367" r="5" fill="#009674"/>
 ${[600,720].map((x,i)=>`<rect x="${x-41}" y="351" width="82" height="32" fill="#fff3ce" stroke="#a57829" rx="4"/><text x="${x}" y="373">1 kΩ</text><text x="${x}" y="342" font-size="13">R${i+1}</text>`).join('')}
 ${(sx?['+12 V','0 V','TAMP A','TAMP B','ALARM A','ALARM B']:['+12 V','GND','TAMP','TAMP','REL','REL']).map((v,i)=>`<g transform="translate(${180+i*120} 446)"><rect x="-59" y="-22" width="118" height="53" fill="#cde7da" stroke="#599582"/><circle r="16" fill="white" stroke="#3f5a5c" stroke-width="2"/><path d="M-10 10L10 -10" stroke="#3f5a5c" stroke-width="4"/><text y="57" font-size="14">${v}</text></g>`).join('')}
-<text x="480" y="548" font-size="19">${sx?'OPTEX SX-360Z · Repères fonctionnels':'Teletek TITAN DL · Bornier'}</text></svg>`}
+<text x="480" y="548" font-size="19">${sx?'OPTEX SX-360Z · Repères fonctionnels':'Teletek TITAN DL · Bornier'}</text></g></svg>`}
 function refs(c){if(!physical(c))return ''
 return '<div class="box pad"><h2>Documents fournis</h2>'+[2,0,1].map(i=>'<details style="margin-top:14px;overflow:auto"><summary style="cursor:pointer;color:#08776a">'+['Carte complète Galaxy','Bornier TITAN DL','Raccordement générique · Z1 / COM'][i]+'</summary><img style="display:block;margin:15px auto;width:'+ [100,320,362][i]+(i?'px':'%')+';max-width:100%;cursor:zoom-in" onclick="this.style.maxWidth=this.style.maxWidth?\'\':\'100%\';this.style.width=this.style.maxWidth?\'auto\':this.naturalWidth+\'px\'" src="'+photos[i]+'"></details>').join('')+'</div>'}
 try{db=JSON.parse(localStorage.getItem('dtb2'))||db}catch{local=false}
@@ -264,16 +283,20 @@ return '<rect x="'+(465-w/2)+'" y="'+(y-(above?68:42))+'" width="'+(w+30)+'" hei
 let wire=cable
 let res=(x,y,n)=>'<g transform="translate('+x+' '+y+')"><rect x="-54" y="-17" width="108" height="34" rx="5" fill="#fff3ce" stroke="#a57829"/>'+label(0,5,'R'+n+' · 1 kΩ',14)+'</g>'
 let out='<svg width="'+zoom+'%" viewBox="0 0 960 510" style="max-height:none" font-family="system-ui" font-weight="600" fill="#17334e" text-anchor="middle" stroke-linecap="round" stroke-linejoin="round">'+label(480,27,sir?'Galaxy GD-48 · Alimentation, contacts de relais et RIO 0':'Galaxy GD-48 · RIO 0',19)
-out+=strip(sir?['Alim. +','0 V','NF alarme',h?'NF état':'—','Zone '+z,'0 V zone']:['Zone '+z,'0 V zone'],110,sir?144:280,true)
+if(!sir){
+ out=out.replace('960 510','960 640')
+ out+=rioTop([[z,'vert'],[z===2?1:4,'vert-blanc']])
+ out+=rioLead(z,'V300H340V310','vert')+rioLead(z===2?1:4,'V270H620V310','vert-blanc')+'<g transform="translate(0 130)">'
+}else out+=strip(sir?['Alim. +','0 V','NF alarme',h?'NF état':'—','Zone '+z,'0 V zone']:['Zone '+z,'0 V zone'],110,sir?144:280,true)
 if(sir){
 out+=wire('M120 138V365','orange')+wire('M264 138V365','orange-blanc')+wire('M408 138V365','bleu')+(h?wire('M552 138V365','bleu-blanc'):wire('M408 288H552V365','bleu'))+label(480,255,h?'État':'Pont local',14)
 out+=label(192,200,'Alim.',14)+label(480,199,'Blocage',14)
 }
 let x=sir?696:340,y=sir?840:620
-out+=wire('M'+x+' 138V365','vert')+wire('M'+y+' 138V365','vert-blanc')+res(x,224,1)
+out+=wire('M'+x+(sir?' 138':' 179')+'V365','vert')+wire('M'+y+(sir?' 138':' 179')+'V365','vert-blanc')+res(x,224,1)
 out+='<path d="M'+x+' 300H'+y+'" stroke="#94611d" stroke-width="4"/>'+res((x+y)/2,300,2)+[x,y].map(a=>'<circle cx="'+a+'" cy="300" r="5" fill="#94611d"/>').join('')
 out+=strip(sir?['+','−',h?'AL':'AL1','S','TA 1','TA 2']:['COM',i?'Fermé porte close':'NF'],390,sir?144:280,false)
-return out+label(480,490,models[i][2]+' · '+models[i][1],19)+'</svg>'
+return out+label(480,490,models[i][2]+' · '+models[i][1],19)+(sir?'':'</g>')+'</svg>'
 }
 
 function graph(c){if(c.a===5200&&magCircuits.some(m=>m.b===c.b&&m.lines===c.lines)&&[c.a,c.b].every(id=>get(id).name===magParts[id-5200][0]&&get(id).pins===magParts[id-5200][2]))return magDrawing(c);if(c.a===0&&c.b===4105&&c.lines===mkLines&&get(0).name==='Galaxy Dimension GD-48'&&get(4105).name==='Galaxy MK9')return mkDrawing();if(c.a===0&&c.b===4103&&c.lines===hpLines&&get(0).name==='Galaxy Dimension GD-48'&&get(4103).name==='HP375M')return hpaDrawing(true);if(c.a===0&&c.b===4102&&c.lines===hpaLines&&get(0).name==='Galaxy Dimension GD-48'&&get(4102).name==='HPA700P')return hpaDrawing();if(c.a===0&&c.b===4104&&get(0).name==='Galaxy Dimension GD-48'&&get(c.b).name==='SX-360Z'&&c.lines===sxLines)return drawing(true);let extra=layout04(c);if(extra)return extra;if(physical(c))return drawing();
@@ -319,7 +342,7 @@ p+=refs(c)
 if(c.s===0)p+='<h2>Autres raccordements intrusion</h2><br>'+cards(db.c.filter(x=>x.s===0&&x.id!==cur))
 }else if(m=='device'){
 if(!e.pic&&((e.id===0&&e.name==='Galaxy Dimension GD-48')||(e.id===1&&e.name==='TITAN DL')))e={...e,pic:photos[e.id]}
-p+='<div class=row><button onclick="go(\'eq\')">‹ Équipements</button>'+acts('e')+'</div><div class=row style="margin:18px 0">'+devicePhoto(e,true)+'<div><h1>'+esc(e.brand+' '+e.name)+'</h1><p>'+esc(db.s[e.s]+' · '+e.type+' · Stock Dash4 : '+(e.stock||'non lié'))+'</p></div></div><div class="box pad"><h2>Bornier fonctionnel</h2><div class=row style="margin:16px 0">'+e.pins.split(',').map(v=>'<span class=tag>⊙ '+esc(v)+'</span>').join('')+'</div><p class=note>'+esc(e.note)+'</p><h2>Plan de référence</h2>'+(e.pic?'<img style="max-width:100%" src="'+esc(e.pic)+'">':'<p>Plan constructeur à joindre via « Modifier ».</p>')+(/^https?:\/\//i.test(e.url)?'<a target=_blank rel=noopener href="'+esc(e.url)+'">Documentation constructeur ↗</a>':'')+'</div><h2>Schémas associés</h2><br>'+cards(db.c.filter(x=>x.a===cur||x.b===cur))
+p+='<div class=row><button onclick="go(\'eq\')">‹ Équipements</button>'+acts('e')+'</div><div class=row style="margin:18px 0">'+devicePhoto(e,true)+'<div><h1>'+esc(e.brand+' '+e.name)+'</h1><p>'+esc(db.s[e.s]+' · '+e.type+' · Stock Dash4 : '+(e.stock||'non lié'))+'</p></div></div><div class="box pad"><h2>Bornier fonctionnel</h2>'+(e.id===0&&e.name==='Galaxy Dimension GD-48'?rioSheet():'<div class=row style="margin:16px 0">'+e.pins.split(',').map(v=>'<span class=tag>⊙ '+esc(v)+'</span>').join('')+'</div>')+'<p class=note>'+esc(e.note)+'</p><h2>Plan de référence</h2>'+(e.pic?'<img style="max-width:100%" src="'+esc(e.pic)+'">':'<p>Plan constructeur à joindre via « Modifier ».</p>')+(/^https?:\/\//i.test(e.url)?'<a target=_blank rel=noopener href="'+esc(e.url)+'">Documentation constructeur ↗</a>':'')+'</div><h2>Schémas associés</h2><br>'+cards(db.c.filter(x=>x.a===cur||x.b===cur))
 }else{
 let match=x=>(q||sid<0||x.s===sid)&&[x.name,x.brand,x.type,x.stock,db.s[x.s],...[x.a,x.b].flatMap(id=>[get(id)?.name,get(id)?.brand])].join(' ').toLowerCase().includes(q)
 p+='<h1>'+(q?'Résultats':m=='eq'?'Équipements':esc(db.s[sid]||'Tous les schémas'))+'</h1>'
@@ -358,5 +381,5 @@ save({...db,[d]:id===undefined?[...db[d],v]:db[d].map(x=>x.id===id?v:x)});$('mod
 function validLines(x){return rows(x).length&&rows(x).every(a=>a.length===4&&a.every(Boolean)&&Object.hasOwn(colors,a[3]))}
 function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='DashTechBook-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 $('restore').onchange=async function(){try{let v=JSON.parse(await this.files[0].text()),str=x=>typeof x=='string';if(!v.s.length||!v.s.every(str)||![v.e,v.c].every(a=>new Set(a.map(x=>x.id)).size===a.length&&a.every(x=>Number.isSafeInteger(x.id)&&Number.isInteger(x.s)&&v.s[x.s]&&str(x.name)))||!v.e.every(x=>[x.pins,x.brand,x.type,x.pic,x.url].every(str)&&(!x.pic||/^data:image\/(png|jpeg|webp);base64,/.test(x.pic)))||!v.c.every(x=>validLines(x)&&[x.a,x.b].every(id=>v.e.some(e=>e.id===id&&e.s===x.s))))throw Error();if(confirm('Remplacer le cahier actuel par cette sauvegarde ?')){save(enrich(upgrade(v)));go('list')}}catch{alert('Sauvegarde invalide')}this.value=''}
-enrich(upgrade(db));db.c.some(c=>c.id===5201)?go('one',get(5201).s,5201):db.c.some(c=>c.id===4105)?go('one',get(4105)?.s??0,4105):db.c.length?go('one',db.c[0].s,db.c[0].id):go('list')
+enrich(upgrade(db));db.c.some(physical)?go('one',0,db.c.find(physical).id):db.c.some(c=>c.id===5201)?go('one',get(5201).s,5201):db.c.some(c=>c.id===4105)?go('one',get(4105)?.s??0,4105):db.c.length?go('one',db.c[0].s,db.c[0].id):go('list')
 </script></html>
